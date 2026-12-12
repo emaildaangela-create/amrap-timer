@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>AMRAP Timer — 2 Treinos</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AMRAP" />
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111823; --panel2:#172230; --text:#f3f7fb;
+      --muted:#92a1b3; --line:#243140; --accent:#66d9ff; --accent2:#b7ff65;
+      --warn:#ffd166; --danger:#ff6b6b; --shadow:0 18px 50px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button{font:inherit}
+    body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    .app{max-width:760px;margin:0 auto;padding:18px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand-badge{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent),#5662ff);color:#031018;font-weight:950;box-shadow:var(--shadow)}
+    h1{font-size:20px;line-height:1.1;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+    .mini-btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:10px 12px;cursor:pointer}
+
+    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0e141d;padding:6px;border-radius:16px;border:1px solid var(--line);margin-bottom:14px}
+    .tab{border:0;border-radius:12px;padding:12px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer}
+    .tab.active{background:var(--panel2);color:var(--text);box-shadow:0 8px 25px rgba(0,0,0,.25)}
+
+    .timer-card{background:linear-gradient(180deg,#111923,#0e151e);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .timer-card::before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+    .phase-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .phase{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:900}
+    .total{font-size:12px;color:var(--muted)}
+    .time{font-variant-numeric:tabular-nums;font-size:clamp(72px,22vw,148px);line-height:.95;font-weight:950;letter-spacing:-.06em;text-align:center;margin:22px 0 16px}
+    .progress{height:9px;background:#202a37;border-radius:999px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s linear}
+    .controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin-top:18px}
+    .control{border-radius:15px;padding:14px 10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:900;cursor:pointer}
+    .control.primary{background:var(--text);color:#081018;border-color:transparent}.control:active{transform:translateY(1px)}
+
+    .now{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.025)}
+    .now-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:800;margin-bottom:7px}
+    .now-exercises{display:grid;gap:5px;font-weight:750}
+    .exercise{display:flex;gap:10px;align-items:baseline}.reps{min-width:28px;color:var(--accent2);font-weight:950}
+
+    .rounds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .round-card{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px}
+    .round-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:850;text-transform:uppercase;letter-spacing:.08em}
+    .round-count{font-size:34px;font-weight:950;margin:8px 0}.round-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.round-actions button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px;font-weight:900;cursor:pointer}
+
+    .workout{margin-top:16px;display:grid;gap:12px}
+    .block{border:1px solid var(--line);border-radius:20px;padding:16px;background:var(--panel)}
+    .block.current{outline:2px solid rgba(102,217,255,.45);background:#111d29}
+    .block.rest-current{outline:2px solid rgba(255,209,102,.45)}
+    .block-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.block-title{font-weight:950}.pill{font-size:12px;font-weight:900;border-radius:999px;padding:6px 9px;background:#202b38;color:var(--muted)}
+    .list{display:grid;gap:8px}.item{display:flex;align-items:flex-start;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.055)}.item:first-child{border-top:0}.num{width:30px;height:30px;border-radius:10px;background:#1b2735;display:grid;place-items:center;color:var(--accent2);font-weight:950;flex:0 0 auto}.ename{font-weight:780;line-height:1.35}.detail{font-size:12px;color:var(--muted);margin-top:2px}
+    .rest-strip{text-align:center;border:1px dashed #4b5360;border-radius:15px;padding:11px;color:var(--warn);font-weight:950;background:rgba(255,209,102,.04)}
+
+    .install-btn{border:0;background:linear-gradient(145deg,var(--accent),#5662ff);color:#031018;font-weight:900;border-radius:12px;padding:10px 12px;cursor:pointer}
+    .install-btn[hidden]{display:none}
+    .mini-btn.on{border-color:rgba(183,255,101,.55);color:var(--accent2)}
+    .ios-hint{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);font-size:13px;line-height:1.45}
+    .ios-hint[hidden]{display:none}
+    #nosleepVideo{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
+    .footer{color:var(--muted);font-size:12px;line-height:1.5;text-align:center;padding:18px 8px 4px}
+    .finished .time{color:var(--accent2)}
+    .resting .phase{color:var(--warn)}
+    @media(max-width:520px){.app{padding:12px}.timer-card{padding:16px;border-radius:20px}.controls{grid-template-columns:1fr 1.35fr 1fr}.control{padding:13px 6px}.rounds{gap:8px}.round-card{padding:12px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">7'</div>
+      <div><h1>AMRAP Timer</h1><div class="sub">2 treinos • 7' + 2' descanso + 7' • v4</div></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="install-btn" id="installBtn" hidden>⬇ Instalar</button><button class="mini-btn" id="soundBtn" title="Ativar/desativar avisos sonoros">🔊 Som</button><button class="mini-btn on" id="wakeBtn" title="Manter a tela ligada durante o treino">☀ Tela</button></div>
+  </div>
+  <div class="ios-hint" id="iosHint" hidden>Para instalar no iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</div>
+
+  <div class="tabs">
+    <button class="tab active" data-workout="0">Treino 1</button>
+    <button class="tab" data-workout="1">Treino 2</button>
+  </div>
+
+  <section class="timer-card" id="timerCard">
+    <div class="phase-row"><div class="phase" id="phaseLabel">AMRAP 1</div><div class="total" id="totalLabel">00:00 / 16:00</div></div>
+    <div class="time" id="time">07:00</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="controls">
+      <button class="control" id="resetBtn">↺ Reset</button>
+      <button class="control primary" id="startBtn">▶ Iniciar</button>
+      <button class="control" id="nextBtn">Próximo ›</button>
+    </div>
+    <div class="now">
+      <div class="now-title">Agora</div>
+      <div class="now-exercises" id="nowExercises"></div>
+    </div>
+  </section>
+
+  <section class="rounds">
+    <div class="round-card">
+      <div class="round-head"><span>AMRAP 1</span><span>rondas</span></div>
+      <div class="round-count" id="round1">0</div>
+      <div class="round-actions"><button data-round="0" data-delta="-1">−</button><button data-round="0" data-delta="1">＋</button></div>
+    </div>
+    <div class="round-card">
+      <div class="round-head"><span>AMRAP 2</span><span>rondas</span></div>
+      <div class="round-count" id="round2">0</div>
+      <div class="round-actions"><button data-round="1" data-delta="-1">−</button><button data-round="1" data-delta="1">＋</button></div>
+    </div>
+  </section>
+
+  <section class="workout" id="workoutView"></section>
+  <div class="footer">O timer avança automaticamente do 1º AMRAP para 2' de descanso e depois para o 2º AMRAP. Há contagem sonora em 3–2–1, aviso de fim e um som diferente no início de cada nova fase.</div>
+</div>
+<video id="nosleepVideo" src="nosleep.mp4" muted playsinline loop preload="auto"></video>
+
+<script>
+const workouts = [
+  {
+    name:'Treino 1',
+    a:[
+      {r:8,n:'Clean and Jerk',d:'50/35 kg'},
+      {r:10,n:'Burpee'},
+      {r:12,n:'KTB Swing'}
+    ],
+    b:[
+      {r:8,n:'Thruster'},
+      {r:10,n:'Push Up'},
+      {r:12,n:'KB Reverse Lunge'}
+    ]
+  },
+  {
+    name:'Treino 2',
+    a:[
+      {r:8,n:'Snatch'},
+      {r:10,n:'KTB SDHP'},
+      {r:12,n:'Goblet Squat'}
+    ],
+    b:[
+      {r:8,n:'Front Squat'},
+      {r:10,n:'Burpee Synchro'},
+      {r:12,n:'Deadlift'}
+    ]
+  }
+];
+
+const phases = [
+  {key:'a',label:'AMRAP 1',seconds:420},
+  {key:'rest',label:'DESCANSO',seconds:120},
+  {key:'b',label:'AMRAP 2',seconds:420},
+  {key:'done',label:'FINALIZADO',seconds:0}
+];
+const TOTAL=960;
+let workoutIndex=0, phaseIndex=0, remaining=phases[0].seconds, running=false, endAt=0, ticker=null;
+let rounds=[[0,0],[0,0]];
+let wakeLock=null;
+let lastBeepSecond=null;
+let phaseRunId=0;
+let soundEnabled=true;
+let audioCtx=null;
+let audioUnlocked=false; // evita que callbacks antigos avancem duas fases
+
+const $=s=>document.querySelector(s);
+const timeEl=$('#time'), phaseEl=$('#phaseLabel'), totalEl=$('#totalLabel'), barEl=$('#bar'), startBtn=$('#startBtn'), timerCard=$('#timerCard');
+
+function mmss(sec){ sec=Math.max(0,Math.ceil(sec)); return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
+function elapsedBeforePhase(){ return phases.slice(0,phaseIndex).reduce((a,p)=>a+p.seconds,0); }
+function overallElapsed(){ return elapsedBeforePhase() + (phases[phaseIndex]?.seconds||0) - remaining; }
+function currentBlock(){ return phases[phaseIndex]?.key; }
+
+function renderWorkout(){
+  const w=workouts[workoutIndex];
+  const itemList = items => items.map(x=>`<div class="item"><div class="num">${x.r}</div><div><div class="ename">${x.n}</div>${x.d?`<div class="detail">${x.d}</div>`:''}</div></div>`).join('');
+  $('#workoutView').innerHTML = `
+    <div class="block ${currentBlock()==='a'?'current':''}">
+      <div class="block-top"><div class="block-title">AMRAP 7'</div><div class="pill">Bloco 1</div></div>
+      <div class="list">${itemList(w.a)}</div>
+    </div>
+    <div class="rest-strip ${currentBlock()==='rest'?'rest-current':''}">DESCANSO • 2 MIN</div>
+    <div class="block ${currentBlock()==='b'?'current':''}">
+      <div class="block-top"><div class="block-title">AMRAP 7'</div><div class="pill">Bloco 2</div></div>
+      <div class="list">${itemList(w.b)}</div>
+    </div>`;
+  renderNow();
+  renderRounds();
+}
+
+function renderNow(){
+  const k=currentBlock(), w=workouts[workoutIndex], box=$('#nowExercises');
+  if(k==='rest') box.innerHTML='<div class="exercise"><span class="reps">2’</span><span>Recupere, hidrate e prepare o próximo bloco.</span></div>';
+  else if(k==='done') box.innerHTML='<div class="exercise"><span class="reps">✓</span><span>Treino concluído.</span></div>';
+  else box.innerHTML=w[k].map(x=>`<div class="exercise"><span class="reps">${x.r}</span><span>${x.n}${x.d?` <span style="color:var(--muted);font-weight:650">• ${x.d}</span>`:''}</span></div>`).join('');
+}
+
+function renderRounds(){ $('#round1').textContent=rounds[workoutIndex][0]; $('#round2').textContent=rounds[workoutIndex][1]; }
+
+function updateUI(){
+  const p=phases[phaseIndex];
+  phaseEl.textContent=p.label;
+  timeEl.textContent=mmss(remaining);
+  const elapsed=Math.min(TOTAL,Math.max(0,overallElapsed()));
+  totalEl.textContent=`${mmss(elapsed)} / 16:00`;
+  barEl.style.width=(elapsed/TOTAL*100)+'%';
+  timerCard.classList.toggle('resting',p.key==='rest');
+  timerCard.classList.toggle('finished',p.key==='done');
+  startBtn.textContent=p.key==='done'?'✓ Finalizado':(running?'Ⅱ Pausar':'▶ Iniciar');
+  renderNow();
+  document.querySelectorAll('.block').forEach(x=>x.classList.remove('current'));
+  const blocks=document.querySelectorAll('.block');
+  if(p.key==='a'&&blocks[0])blocks[0].classList.add('current');
+  if(p.key==='b'&&blocks[1])blocks[1].classList.add('current');
+}
+
+function ensureAudio(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!C)return false;
+    if(!audioCtx) audioCtx=new C();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    audioUnlocked=true;
+    return true;
+  }catch(e){ return false; }
+}
+function audioBeep(freq=880,dur=.12,delay=0,volume=.28){
+  if(!soundEnabled)return;
+  try{
+    if(!ensureAudio())return;
+    const t=audioCtx.currentTime+delay;
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t);
+    o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(.001,t);
+    g.gain.exponentialRampToValueAtTime(volume,t+.015);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.start(t); o.stop(t+dur+.04);
+  }catch(e){}
+}
+function cue(type='countdown'){
+  if(type==='countdown'){
+    audioBeep(980,.11,0,.24);
+    if(navigator.vibrate)navigator.vibrate(70);
+  }else if(type==='end'){
+    // Dois tons graves = bloco acabou.
+    audioBeep(520,.24,0,.34); audioBeep(420,.34,.28,.36);
+    if(navigator.vibrate)navigator.vibrate([170,80,260]);
+  }else if(type==='start'){
+    // Dois tons ascendentes = nova fase começou.
+    audioBeep(760,.14,0,.30); audioBeep(1080,.28,.17,.34);
+    if(navigator.vibrate)navigator.vibrate([90,60,140]);
+  }else if(type==='finish'){
+    audioBeep(660,.16,0,.32); audioBeep(880,.18,.18,.33); audioBeep(1180,.42,.39,.36);
+    if(navigator.vibrate)navigator.vibrate([130,70,130,70,300]);
+  }
+}
+
+function start(silentStart=false){
+  if(currentBlock()==='done') return;
+  if(running){ pause(); return; }
+  ensureAudio();
+  keepAwake();
+  const isFreshStart=Math.abs(remaining-phases[phaseIndex].seconds)<0.2;
+  if(!silentStart && isFreshStart && currentBlock()!=='done') cue('start');
+  running=true;
+  endAt=Date.now()+remaining*1000;
+  lastBeepSecond=null;
+  const runId=++phaseRunId;
+  startBtn.textContent='Ⅱ Pausar';
+  tick(runId);
+  ticker=setInterval(()=>tick(runId),100);
+}
+function pause(){
+  if(!running)return;
+  remaining=Math.max(0,(endAt-Date.now())/1000);
+  running=false;
+  phaseRunId++;
+  clearInterval(ticker); ticker=null;
+  updateUI();
+}
+function tick(runId){
+  // Ignora qualquer callback que pertença à fase anterior.
+  if(!running || runId!==phaseRunId)return;
+  remaining=Math.max(0,(endAt-Date.now())/1000);
+  const whole=Math.ceil(remaining);
+  if(whole<=3 && whole>0 && whole!==lastBeepSecond){ cue('countdown'); lastBeepSecond=whole; }
+  if(remaining<=0.02){ advance(true,runId); return; }
+  updateUI();
+}
+function advance(auto=false,sourceRunId=null){
+  // Um tick antigo nunca pode pular DESCANSO e cair direto no AMRAP 2.
+  if(sourceRunId!==null && sourceRunId!==phaseRunId)return;
+
+  const wasRunning=running;
+  running=false;
+  phaseRunId++;
+  clearInterval(ticker); ticker=null;
+
+  if(phaseIndex<phases.length-1) phaseIndex++;
+  remaining=phases[phaseIndex].seconds;
+  lastBeepSecond=null;
+  if(auto){
+    if(currentBlock()==='done') cue('finish');
+    else {
+      cue('end');
+      setTimeout(()=>cue('start'),650);
+    }
+  } else if(currentBlock()!=='done') {
+    cue('start');
+  }
+  renderWorkout();
+  updateUI();
+
+  // Ao terminar AMRAP 1, inicia obrigatoriamente um NOVO timer de 02:00.
+  // Somente depois de zerar esse timer o AMRAP 2 é iniciado.
+  if(auto && wasRunning && currentBlock()!=='done') start(true);
+}
+function resetTimer(){
+  clearInterval(ticker); ticker=null;
+  running=false;
+  phaseRunId++;
+  phaseIndex=0; remaining=420; lastBeepSecond=null;
+  renderWorkout(); updateUI();
+}
+
+startBtn.addEventListener('click',()=>start(false));
+$('#resetBtn').addEventListener('click',()=>{ if(running)pause(); resetTimer(); });
+$('#nextBtn').addEventListener('click',()=>advance(false));
+
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+  const next=Number(btn.dataset.workout); if(next===workoutIndex)return;
+  workoutIndex=next; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',Number(x.dataset.workout)===workoutIndex)); resetTimer();
+}));
+
+document.querySelectorAll('.round-actions button').forEach(btn=>btn.addEventListener('click',()=>{
+  const i=Number(btn.dataset.round), d=Number(btn.dataset.delta); rounds[workoutIndex][i]=Math.max(0,rounds[workoutIndex][i]+d); renderRounds();
+}));
+
+$('#soundBtn').addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;
+  if(soundEnabled){ ensureAudio(); cue('start'); $('#soundBtn').textContent='🔊 Som'; }
+  else $('#soundBtn').textContent='🔇 Mudo';
+});
+
+/* ===== Tela sempre ligada =====
+   1) Wake Lock API (Chrome/Android e Safari 16.4+), pedida automaticamente ao iniciar.
+   2) O sistema solta o Wake Lock quando a tela sai de foco; ele é pedido de novo ao voltar.
+   3) Plano B: vídeo mudo em loop, para navegadores sem Wake Lock. */
+let wakeWanted=true;
+const wakeBtn=$('#wakeBtn'), nosleep=$('#nosleepVideo');
+function setWakeLabel(on){ wakeBtn.textContent=wakeWanted?(on?'☀ Ligada':'☀ Tela'):'☾ Tela'; wakeBtn.classList.toggle('on',wakeWanted); }
+async function keepAwake(){
+  if(!wakeWanted || document.visibilityState!=='visible') return;
+  if('wakeLock' in navigator && window.isSecureContext){
+    if(wakeLock) return;
+    try{
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{ wakeLock=null; setWakeLabel(false); if(wakeWanted && running && document.visibilityState==='visible') keepAwake(); });
+      setWakeLabel(true);
+      return;
+    }catch(e){ /* cai no plano B */ }
+  }
+  try{ await nosleep.play(); setWakeLabel(true); }catch(e){ setWakeLabel(false); }
+}
+async function allowSleep(){
+  try{ if(wakeLock){ const w=wakeLock; wakeLock=null; await w.release(); } }catch(e){}
+  try{ nosleep.pause(); }catch(e){}
+  setWakeLabel(false);
+}
+wakeBtn.addEventListener('click',()=>{
+  wakeWanted=!wakeWanted;
+  if(wakeWanted) keepAwake(); else allowSleep();
+});
+// Qualquer toque na tela já garante o bloqueio ativo (exigência de gesto do navegador).
+document.addEventListener('pointerdown',()=>{ if(wakeWanted && !wakeLock) keepAwake(); },{passive:true});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(wakeWanted) keepAwake();
+    if(running){
+      remaining=Math.max(0,(endAt-Date.now())/1000);
+      if(remaining<=0.02) advance(true,phaseRunId);
+      else updateUI();
+    }
+  }
+});
+
+/* ===== Instalação (PWA) ===== */
+let installPrompt=null;
+const installBtn=$('#installBtn');
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+if('serviceWorker' in navigator && window.isSecureContext){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installPrompt=e; if(!isStandalone) installBtn.hidden=false; });
+installBtn.addEventListener('click',async()=>{
+  if(installPrompt){ installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; installBtn.hidden=true; }
+  else if(isIOS){ $('#iosHint').hidden=false; }
+});
+window.addEventListener('appinstalled',()=>{ installPrompt=null; installBtn.hidden=true; });
+if(isIOS && !isStandalone) installBtn.hidden=false;
+
+renderWorkout(); updateUI();
+</script>
+</body>
+</html>
